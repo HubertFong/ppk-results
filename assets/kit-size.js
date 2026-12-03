@@ -71,11 +71,13 @@
     return best > REACH ? [] : settle(found, sizes);
   }
 
-  // A 2025 jersey that fit right is the size; tight moves one up, loose one down.
+  // A 2025 jersey that fit right is the size; tight moves one up, loose one
+  // down. Past either end no other size is made, so the end size stands
+  // rather than the body chart contradicting the member's answer (REV-028).
   function fromFit(sizes, size2025, fit) {
     var at = sizes.indexOf(size2025);
     if (at < 0 || !Object.prototype.hasOwnProperty.call(SHIFT, fit)) return null;
-    return sizes[at + SHIFT[fit]] || null;
+    return sizes[Math.min(Math.max(at + SHIFT[fit], 0), sizes.length - 1)];
   }
 
   // A size on the edge of two ranges (39, 42) shows both, smallest first.
