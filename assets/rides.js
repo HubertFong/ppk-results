@@ -474,6 +474,38 @@
     return textBlock("div", "Departs: " + formatTime(ride.depart_at));
   }
 
+  // A ride stays listed for an hour after its last start leaves, so riders
+  // joining at a later start (Q1) can still open it and see who's riding
+  // (RP-1203-1, #346). The list asks for rides up to 6 hours old; the hour
+  // after the last start decides which of them stay.
+  var LOOKBACK_MS = 6 * 60 * 60 * 1000;
+  var SHOWN_AFTER_MS = 60 * 60 * 1000;
+
+  // points is null when they didn't load: then only depart_at counts.
+  function lastStartTime(ride, points) {
+    var last = new Date(ride.depart_at).getTime();
+    (points || []).filter(isStart).forEach(function (point) {
+      var at = new Date(point.start_at).getTime();
+      if (!Number.isNaN(at) && (Number.isNaN(last) || at > last)) last = at;
+    });
+    return last;
+  }
+
+  function stillListed(ride, points, now) {
+    var last = lastStartTime(ride, points);
+    return Number.isNaN(last) || now < last + SHOWN_AFTER_MS;
+  }
+
+  // A published ride whose first start has left. Sign-up, cancel and
+  // Change start are already closed by then (actionLine).
+  function underWayLine(ride) {
+    if (ride.status !== "published" || isBefore(ride.depart_at)) return null;
+    var date = new Date(ride.depart_at);
+    if (Number.isNaN(date.getTime())) return null;
+    return textBlock("div", "Under way: left at " +
+      date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }), "note");
+  }
+
   function routeLine(ride) {
     var routeLink = externalLink(ride.route_link, "Route");
     if (!routeLink) return null;
@@ -918,6 +950,7 @@
     // A stable id lets a shared link (rides.html?ride=<id>) find this card.
     item.id = "ride-" + ride.id;
     item.appendChild(rideHeading(ride));
+    appendDetail(item, underWayLine(ride));
     // One line for the ride's own start point, then each extra point's.
     meetLine(ride, points).forEach(function (line) {
       appendDetail(item, line);
@@ -1056,7 +1089,7 @@
     client.from("sessions")
       .select(RIDE_SELECT)
       .in("status", VISIBLE_STATUSES)
-      .gte("depart_at", new Date().toISOString())
+      .gte("depart_at", new Date(Date.now() - LOOKBACK_MS).toISOString())
       .order("meet_at", { ascending: true })
       .then(function (res) {
         if (version !== listVersion) return;
@@ -1090,6 +1123,12 @@
                 pointsByRide[point.session_id].push(point);
               });
             }
+            var now = Date.now();
+            rides = rides.filter(function (ride) {
+              return stillListed(ride, pointsByRide ? pointsByRide[ride.id] || [] : null, now);
+            });
+            emptyEl.hidden = rides.length > 0;
+            if (rides.length === 0) return;
             // A visitor who is not signed in has no sign-ups to look up.
             if (!currentUser) {
               appendRides(rides, {}, {}, pointsByRide, version);
