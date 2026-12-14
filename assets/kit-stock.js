@@ -32,6 +32,18 @@
     return parseInt(m[1], 10) * 100 + (m[2] ? parseInt((m[2] + "0").slice(0, 2), 10) : 0);
   }
 
+  // The price box as it is sent: empty means not for sale (null). A price of
+  // 0, or an empty price on an item for sale, is refused here, because the
+  // table refuses both and its refusal names no reason (REV-031, REV-033).
+  function readPrice(text, forSale) {
+    var typed = (text || "").trim();
+    if (!typed) return forSale === true ? { problem: "An item for sale needs a price." } : { sen: null };
+    var value = sen(typed);
+    if (value == null) return { problem: "The price is a number of ringgit, such as 40 or 40.50." };
+    if (value === 0) return { problem: "Leave the price empty for an item not for sale." };
+    return { sen: value };
+  }
+
   // "Name: value" lines into a details object; null when a line doesn't fit.
   function details(text) {
     var out = {};
@@ -71,7 +83,7 @@
     return [cut, size].filter(function (x) { return x; }).join(" · ") || "One size";
   }
 
-  var api = { money: money, sen: sen, details: details, changes: changes, ringgit: ringgit, variant: variant, sellerShown: sellerShown, REASONS: REASONS,
+  var api = { money: money, sen: sen, readPrice: readPrice, details: details, changes: changes, ringgit: ringgit, variant: variant, sellerShown: sellerShown, REASONS: REASONS,
               MOVE_WORDS: MOVE_WORDS, PICTURE: PICTURE };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
@@ -414,9 +426,9 @@
       var item = { code: fields.code.value.trim(), name: fields.name.value.trim(), blurb: fields.blurb.value,
                    seller: fields.seller.value, category: category.value, condition: condition.value,
                    for_sale: forSale.checked, one_of_a_kind: single.checked };
-      var price = fields.price.value.trim();
-      item.price_sen = price ? sen(price) : null;
-      if (price && item.price_sen == null) { say(said, "The price is a number of ringgit, such as 40 or 40.50.", true); return; }
+      var price = readPrice(fields.price.value, item.for_sale);
+      if (price.problem) { say(said, price.problem, true); return; }
+      item.price_sen = price.sen;
       item.details = details(facts.value);
       if (!item.details) { say(said, "Write each detail as Name: value.", true); return; }
       if (before) {
