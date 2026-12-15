@@ -10,13 +10,14 @@
 (function () {
   "use strict";
 
-  // Exactly the columns 0006_rides.sql, 0016 and 0018 grant. select("*") is refused,
+  // Exactly the columns 0006_rides.sql, 0016, 0018 and 0026 grant. select("*") is refused,
   // because created_by is not readable.
   var RIDE_SELECT =
     "id, title, meeting_point, meeting_map_link, meet_at, depart_at, " +
     "route_link, distance_m, climbing_m, regroup_policy, pace_note, " +
     "capacity, signup_deadline, status, signup_type, required_fields, " +
-    "difficulty, speed_low_kmh, speed_high_kmh";
+    "difficulty, speed_low_kmh, speed_high_kmh" +
+    ", kayuh_event, kayuh_session, kayuh_wave";
 
   // The details a type 3 ride may ask for (0016), as a rider reads them.
   var DETAIL_TEXT = { bike_type: "bike type", gender: "gender" };
@@ -42,6 +43,7 @@
   var sharedRideShown = false; // the ?ride= card is found on the first list build only
   var sharedRideItem = null;    // that card, until the list around it stops growing
   var placesPending = 0;        // places reads still out for the current list
+  var heldWaves = {};           // Kayuh event -> the wave ride this member holds a place on
 
   // A ride's messages go in its own card, beside the button that was pressed:
   // a line under the whole list is off-screen on a phone (#93). There is one
@@ -722,6 +724,163 @@
     return form;
   }
 
+  // A Kayuh FTP-test wave (0026, #382): the member gives the answers Kayuh's
+  // roster needs as they sign up, and can change them until the deadline.
+  // join_kayuh_wave() checks every answer, keeps one wave per event and joins
+  // through join_ride(), so its refusals are shown as they come. Weight and
+  // date of birth are never asked here.
+  var SHARE_CHOICES = [
+    ["tv_and_post", "Show on the TV and post it"],
+    ["tv_only", "Show on the TV only"],
+    ["no", "Don't show it"]
+  ];
+
+  function waveField(ride, key, labelText, help, attrs) {
+    var wrap = document.createElement("div");
+    wrap.className = "wave-field";
+    var label = document.createElement("label");
+    label.htmlFor = "wave-" + key + "-" + ride.id;
+    label.textContent = labelText;
+    var input = document.createElement("input");
+    input.type = "text";
+    input.id = label.htmlFor;
+    Object.keys(attrs || {}).forEach(function (name) { input[name] = attrs[name]; });
+    wrap.appendChild(label);
+    wrap.appendChild(input);
+    if (help) wrap.appendChild(textBlock("div", help, "note"));
+    return { wrap: wrap, input: input };
+  }
+
+  function waveForm(ride, signedUp) {
+    var form = document.createElement("form");
+    form.className = "wave-form";
+    form.noValidate = true;
+    var nick = waveField(ride, "nick", "Name on the TV (optional)",
+      "Shown instead of your first name. 2 to 30 characters, no phone number or email.", { maxLength: 30 });
+    var share = document.createElement("fieldset");
+    share.appendChild(textBlock("legend", "Your result"));
+    var shareInputs = SHARE_CHOICES.map(function (choice) {
+      var label = document.createElement("label");
+      var radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "wave-share-" + ride.id;
+      radio.value = choice[0];
+      radio.checked = choice[0] === "no";
+      label.appendChild(radio);
+      label.appendChild(document.createTextNode(" " + choice[1]));
+      share.appendChild(label);
+      return radio;
+    });
+    var ftp = waveField(ride, "ftp", "Your February FTP in watts (optional)", null,
+      { inputMode: "numeric", maxLength: 4 });
+    var gears = waveField(ride, "gears", "Gears (optional)", null, { maxLength: 40 });
+    var axle = waveField(ride, "axle", "Rear axle (optional)", null, { maxLength: 40 });
+    var partner = waveField(ride, "partner", "Already booked with the venue? Booking name or reference (optional)",
+      "So you're counted once.", { maxLength: 40 });
+    var button = document.createElement("button");
+    button.type = "submit";
+    button.className = "btn";
+    button.textContent = signedUp ? "Save my answers" : "Book my place";
+    [nick.wrap, share, ftp.wrap, gears.wrap, axle.wrap, partner.wrap].forEach(function (part) {
+      form.appendChild(part);
+    });
+    form.appendChild(textBlock("div",
+      "These answers go to the test laptop for your wave. We never ask your weight or date of birth here. " +
+      "No payment is taken on this site.", "note"));
+    form.appendChild(button);
+
+    if (signedUp) {
+      var caller = loadedUserId;
+      client.rpc("my_kayuh_entry", { p_ride_id: ride.id }).then(function (res) {
+        if (loadedUserId !== caller || res.error || !res.data || !res.data.length) return;
+        var entry = res.data[0];
+        nick.input.value = entry.placeholder_name || "";
+        shareInputs.forEach(function (radio) { radio.checked = radio.value === entry.share_results; });
+        ftp.input.value = entry.feb_ftp_w === null ? "" : String(entry.feb_ftp_w);
+        gears.input.value = entry.gears || "";
+        axle.input.value = entry.axle || "";
+        partner.input.value = entry.partner_ref || "";
+      });
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      clearError();
+      clearCardNote();
+      var watts = ftp.input.value.trim();
+      if (watts && !/^\d{2,4}$/.test(watts)) {
+        showCardNote(ride, ["An FTP is a whole number of watts, such as 215."], true);
+        return;
+      }
+      var chosen = "no";
+      shareInputs.forEach(function (radio) { if (radio.checked) chosen = radio.value; });
+      var done = busy(button);
+      var caller = loadedUserId;
+      client.rpc("join_kayuh_wave", {
+        p_ride_id: ride.id,
+        p_placeholder_name: nick.input.value,
+        p_share_results: chosen,
+        p_feb_ftp_w: watts ? Number(watts) : null,
+        p_gears: gears.input.value,
+        p_axle: axle.input.value,
+        p_partner_ref: partner.input.value
+      }).then(function (res) {
+        done();
+        if (loadedUserId !== caller) return;
+        if (res.error) {
+          if (res.error.hint === "safety_set_incomplete") {
+            showSafetyNeeded(ride);
+            return;
+          }
+          showCardNote(ride, [refusalText(res.error.message)], true);
+          return;
+        }
+        noteAfterReload(ride, res.data === "already_confirmed"
+          ? sentence("Saved: your answers for " + ride.title)
+          : sentence("Saved: you're registered for " + ride.title));
+        loadRides();
+      });
+    });
+    return form;
+  }
+
+  // A member holds one place per Kayuh event (0026). On the event's other
+  // waves they can move it: move_kayuh_wave() takes the new place before it
+  // gives up the old one, so a full wave leaves them where they were.
+  function moveButton(held, ride) {
+    var button = actionButton("Move my place to this wave", function () {
+      clearError();
+      clearCardNote();
+      var done = busy(button);
+      var caller = loadedUserId;
+      client.rpc("move_kayuh_wave", { p_from_ride_id: held.id, p_to_ride_id: ride.id }).then(function (res) {
+        done();
+        if (loadedUserId !== caller) return;
+        if (res.error) {
+          showCardNote(ride, [refusalText(res.error.message)], true);
+          return;
+        }
+        noteAfterReload(ride, sentence("Moved: your place is now in " + ride.title));
+        loadRides();
+      });
+    });
+    return button;
+  }
+
+  // A signed-up member's answers sit behind one line until they open them.
+  function waveAnswers(ride) {
+    var box = document.createElement("details");
+    box.appendChild(textBlock("summary", "Change my answers for the test"));
+    var opened = false;
+    box.addEventListener("toggle", function () {
+      if (box.open && !opened) {
+        opened = true;
+        box.appendChild(waveForm(ride, true));
+      }
+    });
+    return box;
+  }
+
   // What a confirmed member is registered for, at the start they chose
   // (#93). No choice, or 1, is the ride's own point. A later choice with no
   // matching point means the start points could not be read
@@ -808,6 +967,7 @@
           change.appendChild(startChoice(ride, points, chosen, registered));
           line.appendChild(change);
         }
+        if (ride.kayuh_event && isBefore(ride.signup_deadline)) line.appendChild(waveAnswers(ride));
         line.appendChild(cancelButton(ride));
       }
       return line;
@@ -839,7 +999,12 @@
       line.appendChild(textBlock("span", "This ride is full."));
       return line;
     }
-    line.appendChild(joinButton(ride, signupStatus));
+    var held = ride.kayuh_event ? heldWaves[ride.kayuh_event] : null;
+    if (held && held.id !== ride.id) {
+      line.appendChild(moveButton(held, ride));
+      return line;
+    }
+    line.appendChild(ride.kayuh_event ? waveForm(ride, false) : joinButton(ride, signupStatus));
     return line;
   }
 
@@ -1045,6 +1210,10 @@
 
   function appendRides(rides, statuses, choices, pointsByRide, version) {
     placesPending = rides.length;
+    heldWaves = {};
+    rides.forEach(function (ride) {
+      if (ride.kayuh_event && statuses[ride.id] === "confirmed") heldWaves[ride.kayuh_event] = ride;
+    });
     rides.forEach(function (ride) {
       listEl.appendChild(
         rideItem(ride, statuses[ride.id] || null, version, pointsByRide, choices));

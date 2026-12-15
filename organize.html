@@ -472,6 +472,21 @@ footer { background: var(--navy); color: #cfd3ea; }
       <p id="trip-status-line" role="status"></p>
     </section>
 
+    <section class="page-section" id="kayuh-section" hidden>
+      <h2>Kayuh FTP-test waves</h2>
+      <p class="note">Make a members-only ride with 1 to 10 places a wave of a Kayuh event, then download one
+        roster per session for the Kayuh laptop. The file has first names, names for the TV, sharing choices,
+        February FTPs, gears and axles. It has no phone numbers, emails or dates of birth. Station, under 18 and
+        weight are filled on the laptop at check-in.</p>
+      <ul id="kayuh-rides"></ul>
+      <h3>Places per wave</h3>
+      <p class="note">A rider who gave a partner booking reference is counted once, as a partner ticket.
+        No payment is taken on the site.</p>
+      <ul id="kayuh-places"></ul>
+      <div id="kayuh-downloads"></div>
+      <p id="kayuh-note" class="note" role="status" hidden></p>
+    </section>
+
     <p id="organize-status" role="status"></p>
     <p id="organize-error" class="account-error" hidden></p>
   </div>
@@ -574,6 +589,17 @@ footer { background: var(--navy); color: #cfd3ea; }
     min-height: 44px; margin: 10px 6px 10px 0;
   }
   .organize-card #trip-form .btn { min-height: 44px; margin: 6px 6px 0 0; }
+  /* Kayuh waves (#382): one bordered row per ride, its wave fields in a row. */
+  .organize-card #kayuh-rides, .organize-card #kayuh-places { list-style: none; padding: 0; margin: 8px 0 0; }
+  .organize-card #kayuh-places li { padding: 4px 0; }
+  .organize-card #kayuh-places .kayuh-event { font-weight: 700; margin-top: 8px; }
+  .organize-card #kayuh-rides li {
+    border: 1px solid #d8d8e0; border-radius: 6px; padding: 10px 12px; margin-top: 8px;
+  }
+  .organize-card .kayuh-wave-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .organize-card .kayuh-wave-form input, .organize-card .kayuh-wave-form select { flex: 1 1 120px; margin: 0; }
+  .organize-card .kayuh-wave-form .btn, .organize-card #kayuh-downloads .btn { min-height: 44px; }
+  .organize-card #kayuh-downloads .btn { display: block; margin: 10px 0 0; }
   .account-error {
     color: #E64D24; font-weight: 600; margin-top: 14px;
   }
@@ -584,6 +610,7 @@ footer { background: var(--navy); color: #cfd3ea; }
         crossorigin="anonymous"></script>
 <script src="assets/organize.js?v=3715b38cf0d5"></script>
 <script src="assets/organize-trips.js?v=dc6673a7f9e3"></script>
+<script src="assets/organize-kayuh.js?v=0bd3387f730d"></script>
 
 </main>
 <script>
