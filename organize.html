@@ -323,13 +323,14 @@ footer { background: var(--navy); color: #cfd3ea; }
 
     <form id="ride-form" class="page-section" hidden novalidate>
       <h2 id="ride-form-title">New ride</h2>
+      <p class="note tz-note" id="ride-form-tz" role="note" hidden>Your phone is set to another time zone. Times here are Malaysia time (GMT+8).</p>
       <label for="ride-title">Title</label>
       <input type="text" id="ride-title" maxlength="120" required>
       <label for="ride-meeting_point">Meeting point</label>
       <input type="text" id="ride-meeting_point" maxlength="200" required>
       <label for="ride-meeting_map_link">Meeting point map link</label>
       <input type="url" id="ride-meeting_map_link" maxlength="500">
-      <label for="ride-meet_at">Meet-up time</label>
+      <label for="ride-meet_at">Meet-up time (Malaysia time, GMT+8)</label>
       <input type="datetime-local" id="ride-meet_at" required>
       <fieldset id="ride-starts-fieldset">
         <legend>Other points on the route</legend>
@@ -338,10 +339,10 @@ footer { background: var(--navy); color: #cfd3ea; }
         <button type="button" id="ride-start-add" class="btn">Add a point</button>
         <p id="ride-starts-order" class="note" role="status" hidden></p>
       </fieldset>
-      <label for="ride-depart_at">Departure time (optional)</label>
+      <label for="ride-depart_at">Departure time (Malaysia time, GMT+8, optional)</label>
       <input type="datetime-local" id="ride-depart_at">
       <p class="note">Leave it empty if the ride leaves at the meet-up time.</p>
-      <label for="ride-signup_deadline">Sign-up deadline</label>
+      <label for="ride-signup_deadline">Sign-up deadline (Malaysia time, GMT+8)</label>
       <input type="datetime-local" id="ride-signup_deadline" required>
       <p class="note">Defaults to 30 minutes before the meet-up.</p>
       <label for="ride-signup_type">Who can sign up</label>
@@ -608,7 +609,7 @@ footer { background: var(--navy); color: #cfd3ea; }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.js"
         integrity="sha384-K1nraABOP/zFehpLIUksXebbs7jMpB8gYMlb+uhVKZcWT/9Vkq1+qhv6ndC+1Yuz"
         crossorigin="anonymous"></script>
-<script src="assets/organize.js?v=3715b38cf0d5"></script>
+<script src="assets/organize.js?v=68f8964a93e1"></script>
 <script src="assets/organize-trips.js?v=dc6673a7f9e3"></script>
 <script src="assets/organize-kayuh.js?v=0bd3387f730d"></script>
 

@@ -35,6 +35,11 @@
   var errorEl = document.getElementById("rides-error");
   var announceEl = document.getElementById("rides-announce");
 
+  // Said only on a phone set to a zone other than Malaysia's (UTC+8), where
+  // the times could look wrong (RP-1218-1).
+  var tzNoteEl = document.getElementById("rides-tz");
+  if (tzNoteEl && new Date().getTimezoneOffset() !== -480) tzNoteEl.hidden = false;
+
   var client = supabase.createClient(rootEl.dataset.supabaseUrl, rootEl.dataset.supabaseKey);
 
   var currentUser = null; // the signed-in member, or null
@@ -241,7 +246,7 @@
       // An unreadable timestamp still says something rather than nothing.
       return value === null || value === undefined ? "" : String(value);
     }
-    return date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+    return date.toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur", dateStyle: "medium", timeStyle: "short" });
   }
 
   // "Sat 10 Oct": the weekday tells a rider at a glance which Saturday they
@@ -249,14 +254,14 @@
   function dayText(value) {
     var date = new Date(value);
     if (Number.isNaN(date.getTime())) return formatTime(value);
-    return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return date.toLocaleDateString("en-GB", { timeZone: "Asia/Kuala_Lumpur", weekday: "short", day: "numeric", month: "short" });
   }
 
   // "Sat 10 Oct, 06:30".
   function whenText(value) {
     var date = new Date(value);
     if (Number.isNaN(date.getTime())) return formatTime(value);
-    return dayText(value) + ", " + date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    return dayText(value) + ", " + date.toLocaleTimeString("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit" });
   }
 
   function isBefore(value) {
@@ -505,7 +510,7 @@
     var date = new Date(ride.depart_at);
     if (Number.isNaN(date.getTime())) return null;
     return textBlock("div", "Under way: left at " +
-      date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }), "note");
+      date.toLocaleTimeString("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit" }), "note");
   }
 
   function routeLine(ride) {
@@ -689,18 +694,21 @@
       "Your name is shown on this page to anyone who opens it, and deleted " +
       "the day after the ride. Don't add a phone number or email. To take " +
       "it off, ask the organizer.", "note");
+    // Hubert's account campaign wording (FEAT-050 G1, D491).
     var account = document.createElement("div");
-    account.appendChild(document.createTextNode("Have a PPK account? "));
+    account.appendChild(document.createTextNode("First time with PPK? Type your name. Riding regularly? "));
     var signInLink = document.createElement("a");
     signInLink.href = returnToHref();
     signInLink.textContent = "Sign in";
     account.appendChild(signInLink);
-    account.appendChild(document.createTextNode(" so the ride counts for your awards."));
+    account.appendChild(document.createTextNode("."));
+    var wrongName = textBlock("div", "Typed the wrong name? Tell the ride lead.", "note");
     form.appendChild(label);
     form.appendChild(input);
     form.appendChild(button);
     form.appendChild(note);
     form.appendChild(account);
+    form.appendChild(wrongName);
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       clearError();
@@ -756,7 +764,8 @@
     form.className = "wave-form";
     form.noValidate = true;
     var nick = waveField(ride, "nick", "Name on the TV (optional)",
-      "Shown instead of your first name. 2 to 30 characters, no phone number or email.", { maxLength: 30 });
+      "Shown instead of your first name. If you give a nickname, your watts and FTP show on the TV under it. " +
+      "2 to 30 characters, no phone number or email.", { maxLength: 30 });
     var share = document.createElement("fieldset");
     share.appendChild(textBlock("legend", "Your result"));
     var shareInputs = SHARE_CHOICES.map(function (choice) {
@@ -1029,28 +1038,50 @@
   // preferred name, or "A rider" for one who set none. ride_riders() returns
   // names only and refuses a signed-out caller. Typed names (0014) follow
   // the members' names, from ride_typed_names(), which everyone may read
-  // since 0015. A long list is cut, so the card stays readable.
+  // since 0015. A long list is cut, so the card stays readable, and its
+  // "N more" opens the rest (G1).
   var RIDERS_SHOWN = 12;
 
-  function ridersText(names) {
-    if (names.length === 0) return "Who's riding: nobody yet. Be the first!";
-    var shown = names.slice(0, RIDERS_SHOWN).join(", ");
-    var more = names.length - RIDERS_SHOWN;
-    return "Who's riding (" + names.length + "): " + shown + (more > 0 ? " and " + more + " more" : "");
+  // The line's pieces in order: strings, and { more: N } where the list is
+  // cut. `names` is every name the caller may see. `members` is null for a
+  // signed-in member, whose `names` already hold the members' names. For a
+  // signed-out visitor it is a count: they see the typed names, so someone
+  // who signed up by name can find theirs (Hubert, 2026-10-06, #113), but the
+  // members' names stay for signed-in members only (D83), even in the full list.
+  function ridersParts(names, members, showAll) {
+    var total = names.length + (members || 0);
+    if (total === 0) return ["Who's riding: nobody yet. Be the first!"];
+    var parts = showAll ? names.slice() : names.slice(0, RIDERS_SHOWN);
+    var more = names.length - parts.length;
+    if (more > 0) parts.push({ more: more });
+    if (members > 0) parts.push(members + (members === 1 ? " member" : " members"));
+    var out = ["Who's riding (" + total + "): "];
+    parts.forEach(function (part, i) {
+      if (i > 0) out.push(i === parts.length - 1 ? " and " : ", ");
+      out.push(part);
+    });
+    return out;
   }
 
-  // A signed-out visitor sees the typed names, so someone who signed up by
-  // name can find theirs (Hubert, 2026-10-06, #113), and a count of the
-  // members, whose names stay for signed-in members only.
-  function publicRidersText(names, members) {
-    if (names.length === 0 && members === 0) return ridersText([]);
-    var parts = names.slice(0, RIDERS_SHOWN);
-    var more = names.length - parts.length;
-    if (more > 0) parts.push(more + " more");
-    if (members > 0) parts.push(members + (members === 1 ? " member" : " members"));
-    var last = parts.pop();
-    var list = parts.length ? parts.join(", ") + " and " + last : last;
-    return "Who's riding (" + (names.length + members) + "): " + list;
+  function showRiders(line, names, members) {
+    clearChildren(line);
+    ridersParts(names, members, false).forEach(function (part) {
+      if (typeof part === "string") {
+        line.appendChild(document.createTextNode(part));
+        return;
+      }
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "riders-more";
+      button.textContent = part.more + " more";
+      button.addEventListener("click", function () {
+        line.textContent = ridersParts(names, members, true).join("");
+        // The button has gone, so focus stays on the list it opened.
+        line.tabIndex = -1;
+        line.focus();
+      });
+      line.appendChild(button);
+    });
   }
 
   function publicRidersLine(ride, version) {
@@ -1069,7 +1100,7 @@
       // ride with a limit it counts members only (0014).
       var taken = Number(results[1].data || 0);
       var members = Math.max(0, ride.capacity === null ? taken - names.length : taken);
-      line.textContent = publicRidersText(names, members);
+      showRiders(line, names, members);
     });
     return line;
   }
@@ -1093,7 +1124,7 @@
       }).concat((results[1].data || []).map(function (row) {
         return row.display_name;
       }));
-      line.textContent = ridersText(names);
+      showRiders(line, names, null);
     });
     return line;
   }

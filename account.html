@@ -308,6 +308,7 @@ footer { background: var(--navy); color: #cfd3ea; }
 
 <div class="account-card" id="account-root" data-supabase-url="https://zwoaickxftqwwlugremy.supabase.co" data-supabase-key="sb_publishable_H-Tv6ZeiOm575FjXnCNhNw_4HHFjtCW" data-captcha-required="true">
   <h1>Sign in to PPK</h1>
+  <p class="note tz-note" id="account-tz" hidden>Times are Malaysia time (GMT+8).</p>
   <p class="sub">One login for group ride sign-ups, checkpoint check-ins, and
   the other PPK member features being built - see
   <a href="https://linktr.ee/rideppk">PPK's Linktree</a> if you're not a
@@ -321,6 +322,7 @@ footer { background: var(--navy); color: #cfd3ea; }
     <button id="account-send" class="btn">Send magic link</button>
     <p class="note">No password needed - we'll email you a link and a 6-digit
     code. They're valid for a short time, so use them soon after they arrive.</p>
+    <section class="safety-terms why-account" aria-labelledby="why-account-heading"><h2 id="why-account-heading">Why an account?</h2><ul><li>See everyone who&#x27;s riding, not just typed names.</li><li>Sign up in one tap, and pick where you join.</li><li>Cancel your own place if you can&#x27;t make it.</li><li>Collect ride badges on your account.</li></ul></section>
   </div>
 
   <div id="account-sent" hidden>
@@ -512,6 +514,9 @@ footer { background: var(--navy); color: #cfd3ea; }
     font-size: 14px; color: #33334a;
   }
   .account-card .safety-terms ol { margin: 6px 0 0 18px; padding: 0; }
+  .account-card .why-account ul { margin: 6px 0 0 18px; padding: 0; }
+  .account-card .why-account li { margin-top: 4px; }
+  .account-card .why-account h2 { font-size: 18px; margin: 0; }
   .account-card .safety-terms li { margin-top: 4px; }
   .account-card .check-row.consent-row { align-items: flex-start; }
   .account-card .consent-label {
@@ -534,7 +539,7 @@ footer { background: var(--navy); color: #cfd3ea; }
         integrity="sha384-K1nraABOP/zFehpLIUksXebbs7jMpB8gYMlb+uhVKZcWT/9Vkq1+qhv6ndC+1Yuz"
         crossorigin="anonymous"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>
-<script src="assets/account.js?v=dc7a15e80e92"></script>
+<script src="assets/account.js?v=326bfa2d958a"></script>
 
 </main>
 <script>

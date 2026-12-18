@@ -61,6 +61,11 @@
   var errorEl = document.getElementById("account-error");
   var profileFormEl = document.getElementById("profile-form");
   var profileSaveButton = document.getElementById("profile-save");
+
+  // Said only on a phone set to a zone other than Malaysia's (UTC+8), where
+  // the times could look wrong (RP-1218-1).
+  var tzNoteEl = document.getElementById("account-tz");
+  if (tzNoteEl && new Date().getTimezoneOffset() !== -480) tzNoteEl.hidden = false;
   var profileStatusEl = document.getElementById("profile-status");
   var profileErrorEl = document.getElementById("profile-error");
   var achievementsListEl = document.getElementById("achievements-list");
@@ -609,7 +614,7 @@
       // An unreadable timestamp still says when the award was granted.
       return value === null || value === undefined ? "" : String(value);
     }
-    return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    return date.toLocaleDateString("en-GB", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "long", year: "numeric" });
   }
 
   function textBlock(tag, text, className) {

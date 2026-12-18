@@ -77,6 +77,11 @@
   var listEl = document.getElementById("ride-list");
   var listEmptyEl = document.getElementById("ride-list-empty");
   var rosterEl = document.getElementById("roster");
+
+  // Said only on a phone set to a zone other than Malaysia's (UTC+8), where
+  // the times could look wrong (RP-1218-1).
+  var tzNoteEl = document.getElementById("ride-form-tz");
+  if (tzNoteEl && new Date().getTimezoneOffset() !== -480) tzNoteEl.hidden = false;
   var rosterTitleEl = document.getElementById("roster-title");
   var rosterNoteEl = document.getElementById("roster-note");
   var rosterListEl = document.getElementById("roster-list");
@@ -146,14 +151,27 @@
     return document.getElementById("ride-" + column);
   }
 
-  // <input type="datetime-local"> speaks the browser's local wall time, so
-  // the form is filled from local getters and the payload is sent as UTC.
+  // Every time on this page is Malaysia time, whatever zone the organiser's
+  // phone is set to: a phone on GMT+7 once saved a 06:30 ride as 07:30
+  // (RP-1218-1). Malaysia is UTC+8 all year, with no daylight saving, so a
+  // fixed offset is exact. <input type="datetime-local"> holds a wall time
+  // with no zone: it is filled with Malaysia wall time and read back as one.
+  var MYT_OFFSET_MS = 8 * 60 * 60 * 1000;
+
   function localDateTimeText(date) {
-    var month = String(date.getMonth() + 1).padStart(2, "0");
-    var day = String(date.getDate()).padStart(2, "0");
-    var hour = String(date.getHours()).padStart(2, "0");
-    var minute = String(date.getMinutes()).padStart(2, "0");
-    return date.getFullYear() + "-" + month + "-" + day + "T" + hour + ":" + minute;
+    var myt = new Date(date.getTime() + MYT_OFFSET_MS);
+    var month = String(myt.getUTCMonth() + 1).padStart(2, "0");
+    var day = String(myt.getUTCDate()).padStart(2, "0");
+    var hour = String(myt.getUTCHours()).padStart(2, "0");
+    var minute = String(myt.getUTCMinutes()).padStart(2, "0");
+    return myt.getUTCFullYear() + "-" + month + "-" + day + "T" + hour + ":" + minute;
+  }
+
+  // A datetime-local value ("2026-12-19T06:30") read as Malaysia time; an
+  // invalid Date for anything else, empty included.
+  function malaysiaInputDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/.test(value || "")) return new Date(NaN);
+    return new Date(value + "+08:00");
   }
 
   function localDateTimeValue(value) {
@@ -166,7 +184,7 @@
   var DEADLINE_LEAD_MINUTES = 30;
 
   function defaultDeadline(meetAtValue) {
-    var meet = new Date(meetAtValue);
+    var meet = malaysiaInputDate(meetAtValue);
     if (Number.isNaN(meet.getTime())) return "";
     return localDateTimeText(new Date(meet.getTime() - DEADLINE_LEAD_MINUTES * 60 * 1000));
   }
@@ -235,7 +253,7 @@
     if (Number.isNaN(date.getTime())) {
       return value === null || value === undefined ? "" : String(value);
     }
-    return date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+    return date.toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur", dateStyle: "medium", timeStyle: "short" });
   }
 
   function rideHasStarted(ride) {
@@ -284,7 +302,7 @@
     heading.appendChild(textBlock("strong", ride.title));
     heading.appendChild(textBlock("span", " [" + ride.status + "]"));
     item.appendChild(heading);
-    item.appendChild(textBlock("div", "Meets " + formatMeetAt(ride.meet_at)));
+    item.appendChild(textBlock("div", "Meets " + formatMeetAt(ride.meet_at) + " (Malaysia time)"));
     item.appendChild(textBlock("div", "Who can sign up: " +
       (SIGNUP_TYPE_TEXT[ride.signup_type] || ride.signup_type)));
     var places = textBlock("div", "Checking places taken...");
@@ -449,20 +467,52 @@
     });
   }
 
+  var WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+  // How far a copy moves every time (G2, FEAT-050 correction 12): the
+  // fewest whole weeks that put the copy's departure after now and after the
+  // source's own. One shift for all the times keeps a deadline set on
+  // another day, or a meet-up before midnight, in its place against the
+  // ride. Malaysia has no daylight saving, so whole weeks keep every clock
+  // time. Returns null when the source has no departure to count from.
+  function copyShiftMs(sourceDepart, nowMs) {
+    var depart = new Date(sourceDepart).getTime();
+    if (!sourceDepart || Number.isNaN(depart)) return null;
+    var weeks = Math.max(1, Math.ceil((nowMs - depart) / WEEK_MS));
+    if (depart + weeks * WEEK_MS <= nowMs) weeks += 1;
+    return weeks * WEEK_MS;
+  }
+
+  // A stored time moved by the copy's shift, as the form's input shows it;
+  // "" when the source had no time there.
+  function shiftedTimeValue(value, shiftMs) {
+    if (!value || shiftMs === null) return "";
+    var date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "" : localDateTimeText(new Date(date.getTime() + shiftMs));
+  }
+
   // A new draft that starts from an earlier ride's settings (E3). It is a
   // new ride: create_ride() gives it its own id, no sign-up comes with it,
-  // and the three times are left empty for the organizer to choose.
+  // and it saves as a draft, so publishing stays a separate step. Its times
+  // are the source's, moved on by whole weeks (G2); the organizer can change
+  // any of them before saving.
   function copyRide(ride) {
     openForm(null);
     // openForm() has just bumped formVersion; the copy's rows are dropped if
     // another form opens before its reply lands.
     var version = formVersion;
     fillRideForm(ride);
-    [meetAtInput, departAtInput, deadlineInput].forEach(function (input) { input.value = ""; });
+    var shiftMs = copyShiftMs(ride.depart_at || ride.meet_at, Date.now());
+    meetAtInput.value = shiftedTimeValue(ride.meet_at, shiftMs);
+    departAtInput.value = shiftedTimeValue(ride.depart_at, shiftMs);
+    deadlineInput.value = shiftedTimeValue(ride.signup_deadline, shiftMs);
+    // The copied deadline was chosen on the source ride: moving the meet-up
+    // must not quietly reset it to the 30-minute default.
+    deadlineEdited = deadlineInput.value !== "";
     formTitleEl.textContent = "New ride, copied from " + ride.title;
-    // The copy keeps the source's places and map links (E3) but not its
-    // times: the organizer picks new ones for every point. Saving waits for
-    // them, so a quick save cannot drop them from the copy.
+    // The copy keeps the source's places and map links (E3), and each
+    // point's time moved by the same shift. Saving waits for the points, so
+    // a quick save cannot drop them from the copy.
     startsReady = false;
     loadStarts(ride.id).then(function (res) {
       if (version !== formVersion) return;
@@ -474,7 +524,10 @@
         return;
       }
       (res.data || []).forEach(function (point) {
-        addStartRow({ kind: point.kind, place: point.place, map_link: point.map_link, start_at: null });
+        // addStartRow() shows start_at through localDateTimeValue().
+        var at = point.start_at && shiftMs !== null ? new Date(point.start_at).getTime() : NaN;
+        addStartRow({ kind: point.kind, place: point.place, map_link: point.map_link,
+                      start_at: Number.isNaN(at) ? null : new Date(at + shiftMs).toISOString() });
       });
       updateStartAddButton();
     });
@@ -523,10 +576,10 @@
       return { input: detailBox("bike_type"), message: "Pick at least one detail riders must give." };
     }
     if (departAtInput.value !== "" &&
-        new Date(departAtInput.value).getTime() < new Date(meetAtInput.value).getTime()) {
+        malaysiaInputDate(departAtInput.value).getTime() < malaysiaInputDate(meetAtInput.value).getTime()) {
       return { input: departAtInput, message: "The ride can't depart before its meet-up." };
     }
-    if (new Date(deadlineInput.value).getTime() > new Date(meetAtInput.value).getTime()) {
+    if (malaysiaInputDate(deadlineInput.value).getTime() > malaysiaInputDate(meetAtInput.value).getTime()) {
       return { input: deadlineInput, message: "Sign-up must close by the meet-up time." };
     }
     return speedProblem();
@@ -556,7 +609,7 @@
   }
 
   // Every p_ argument by name; empty optional text and empty numbers go as
-  // null, and the times are converted from local input to ISO (UTC).
+  // null, and the times are converted from Malaysia wall time to ISO (UTC).
   function ridePayload() {
     var payload = {};
     RIDE_FIELDS.forEach(function (field) {
@@ -564,7 +617,7 @@
       if (value === "") {
         payload[field.param] = null;
       } else if (field.kind === "datetime") {
-        payload[field.param] = new Date(value).toISOString();
+        payload[field.param] = malaysiaInputDate(value).toISOString();
       } else if (field.kind === "km") {
         payload[field.param] = Math.round(Number(value) * 1000);
       } else if (field.kind === "integer") {
@@ -714,9 +767,9 @@
     var timeInput = document.createElement("input");
     timeInput.type = "datetime-local";
     timeInput.className = "start-time";
-    // Stored times are ISO (UTC); the input speaks local wall time.
+    // Stored times are ISO (UTC); the input holds Malaysia wall time.
     if (point && point.start_at) timeInput.value = localDateTimeValue(point.start_at);
-    row.appendChild(startLabel("Time", timeInput));
+    row.appendChild(startLabel("Time (Malaysia time, GMT+8)", timeInput));
 
     row.appendChild(actionButton("Remove", function () {
       startsEl.removeChild(row);
@@ -799,7 +852,7 @@
         place: row.place.value.trim(),
         map_link: mapLink === "" ? null : mapLink,
         // Only the end may have no time.
-        start_at: row.time.value === "" ? null : new Date(row.time.value).toISOString()
+        start_at: row.time.value === "" ? null : malaysiaInputDate(row.time.value).toISOString()
       };
     });
   }
@@ -811,11 +864,11 @@
   // 12 Oct, on #162). `meetValue` and `times` are the inputs' values, ""
   // when empty.
   function routeOrderWarning(meetValue, times) {
-    var before = meetValue === "" ? NaN : new Date(meetValue).getTime();
+    var before = meetValue === "" ? NaN : malaysiaInputDate(meetValue).getTime();
     var beforeName = "the meet-up time";
     for (var i = 0; i < times.length; i += 1) {
       if (times[i] === "") continue;
-      var at = new Date(times[i]).getTime();
+      var at = malaysiaInputDate(times[i]).getTime();
       if (Number.isNaN(at)) continue;
       if (!Number.isNaN(before) && at < before) {
         return "Point " + (i + 2) + "'s time is before " + beforeName +

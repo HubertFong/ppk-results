@@ -308,7 +308,7 @@
       td.colSpan = 6;
       var list = el("ul", null, "kit-log");
       (res.data || []).forEach(function (m) {
-        list.appendChild(el("li", new Date(m.moved_at).toLocaleString("en-MY") + " · " + variant(m.cut, m.size) +
+        list.appendChild(el("li", new Date(m.moved_at).toLocaleString("en-MY", { timeZone: "Asia/Kuala_Lumpur" }) + " · " + variant(m.cut, m.size) +
                                   " · " + (m.quantity > 0 ? "+" : "") + m.quantity + " · " +
                                   (MOVE_WORDS[m.reason] || m.reason) + (m.note ? " · " + m.note : "") +
                                   (m.sale_number ? " · " + m.sale_number : "")));

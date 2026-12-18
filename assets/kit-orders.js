@@ -450,7 +450,7 @@
         if (mineChanges.length) {
           var log = el("ul", null, "kit-log");
           mineChanges.forEach(function (c) {
-            log.appendChild(el("li", new Date(c.changed_at).toLocaleString() + " · " +
+            log.appendChild(el("li", new Date(c.changed_at).toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur" }) + " · " +
                                      (c.by_organiser ? "PPK: " : "You: ") + c.what));
           });
           card.appendChild(el("p", "What changed", "kit-label"));
@@ -669,7 +669,7 @@
         if (x.error || !x.data.length) { logBox.appendChild(el("p", "No changes yet.", "kit-help")); return; }
         var log = el("ul", null, "kit-log");
         x.data.slice(0, 30).forEach(function (c) {
-          log.appendChild(el("li", new Date(c.changed_at).toLocaleString() + " · " + c.number + " · " +
+          log.appendChild(el("li", new Date(c.changed_at).toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur" }) + " · " + c.number + " · " +
                                    (c.by_organiser ? "organiser: " : "member: ") + c.what));
         });
         logBox.appendChild(log);
