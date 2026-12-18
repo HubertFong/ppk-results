@@ -649,7 +649,7 @@ a.ppk-link:hover, .ppk-prose a:hover { text-decoration-thickness: 3px; }
 .ppk-tier--main { --ride-tier: var(--mustard, #FAB615); }
 .ppk-tier--newbie { --ride-tier: var(--cyan, #1B9590); }
 
-/* What the results pages need beyond the design system's components. Every
+/* What the pages need beyond the design system's components. Every
    colour, font, space, corner, shadow and size is a token (npm run check:tokens). */
 :root { color-scheme: light dark; }
 html { scroll-padding-top: calc(var(--topbar-height) + var(--space-6)); }
@@ -666,13 +666,14 @@ html:not(.js) .more[hidden] { display: grid !important; }
   display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-1);
   min-height: var(--target-min); margin-block: calc(-1 * var(--space-3));
 }
-main a:not(.ppk-btn), .ppk-stat a {
+main a:not(.ppk-btn, .btn), .ppk-stat a {
   color: var(--link); text-decoration: underline; text-decoration-color: var(--link-underline);
   text-decoration-thickness: 2px; text-underline-offset: 3px;
 }
 
 /* ---- header ---- */
 .brand-sub { display: none; }
+.away-link[aria-current="page"] { background: var(--orange); }
 .away-link {
   display: none; align-items: center; min-height: var(--target-min); padding: 0 var(--space-3);
   border: 2px solid var(--orange); border-radius: var(--radius-sm); color: var(--on-navy); text-decoration: none;
@@ -854,3 +855,119 @@ html.js .ppk-table th[aria-sort="descending"] button::after { content: "↓"; op
 }
 .foot-note { font-size: var(--type-footnote-size); line-height: var(--type-footnote-line); }
 .share { min-height: 100vh; }
+
+/* ---- home ---- */
+.home-trip { border-top: 0; }
+.home-trip p { margin: 0 0 var(--space-3); }
+.home-trip .ppk-label, .home-trip .ppk-ride__when { margin: 0; }
+.home-trip .ppk-actions { margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+#home-rides-list:empty { display: none; }
+#home-rides-list .target { min-height: var(--target-min); margin-block: calc(-1 * var(--space-2)); }
+.row-note { display: block; font-size: var(--type-subhead-size); line-height: var(--type-subhead-line); color: var(--label-secondary); }
+
+/* ---- cycling events ---- */
+.cycling-event { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.cycling-event p { margin: 0; }
+.cycling-event .target { margin-block: calc(-1 * var(--space-3)); }
+.cycling-event img {
+  width: 100%; max-height: calc(.6 * var(--reading-max)); object-fit: contain; border-radius: var(--radius-md); background: var(--fill);
+}
+.cycling-event .ppk-btn { width: 100%; margin-top: auto; white-space: normal; text-align: center; }
+
+/* ---- away trips ----
+   The class names are site_trips.py's and static/trip.js's: the script adds
+   cards, rows and buttons with the same names, so they are styled by name. */
+.trip-away {
+  margin: var(--space-3) 0 0; font-family: var(--font-display); font-weight: 700; font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line); text-transform: uppercase; color: var(--on-navy);
+}
+.trip-updated { margin: 0; font-size: var(--type-subhead-size); line-height: var(--type-subhead-line); color: var(--on-navy-secondary); }
+.ppk-page-hero .home-actions { margin: var(--space-4) 0; }
+.trip-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.trip-chips li {
+  padding: var(--space-1) var(--space-3); border: 1px solid var(--on-navy-secondary); border-radius: var(--radius-pill);
+  font-family: var(--font-display); font-weight: 700; font-size: var(--type-label-size); line-height: var(--type-label-line);
+}
+.trip { max-width: calc(1.2 * var(--reading-max)); margin: 0 auto; }
+.trip-jump { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
+.trip .trip-jump a {
+  margin: 0; min-width: var(--target-min); font-family: var(--font-display); font-weight: 600; font-size: var(--type-headline-size);
+  text-transform: uppercase;
+}
+.trip-card {
+  margin: var(--space-4) 0 0; padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-raised);
+  box-shadow: var(--shadow-card);
+}
+.trip-card h2, .trip-sub, .trip-kt h3 {
+  margin: 0 0 var(--space-3); font-family: var(--font-display); font-weight: 700; text-transform: uppercase; color: var(--heading);
+}
+.trip-card h2 { font-size: var(--type-title-2-size); line-height: var(--type-title-2-line); }
+.trip-sub, .trip-kt h3 { font-size: var(--type-headline-size); line-height: var(--type-headline-line); }
+.trip-sub { margin: var(--space-4) 0 var(--space-2); }
+.trip-day { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin: 0 0 var(--space-3); }
+.trip-day h2 { margin: 0; }
+.trip-day span { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; color: var(--label-secondary); }
+.trip-kt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.trip-kt ul, .trip-steps, .trip-updates ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.trip-kt li, .trip-steps li { display: grid; grid-template-columns: var(--space-12) minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+.trip-steps li { gap: var(--space-4); }
+.trip-kt li { font-size: var(--type-subhead-size); line-height: var(--type-subhead-line); }
+.trip .at { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; color: var(--heading); }
+.trip-steps .at { font-size: var(--type-headline-size); line-height: var(--type-headline-line); }
+.trip-steps b, .trip-warn b, .trip-note b, .trip-rows b, .trip-contact b, .trip-updates b { display: block; }
+.trip-steps p, .trip-contact p { margin: var(--space-1) 0 0; font-size: var(--type-subhead-size); line-height: var(--type-subhead-line); color: var(--label-secondary); }
+.trip-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0 0; }
+.trip-warn, .trip-note { margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); }
+.trip-warn { border-left: 6px solid var(--mustard); background: var(--mustard-tint); }
+.trip-note { background: var(--navy-tint); }
+.trip .trip-changed { margin: 0 0 var(--space-3); }
+.trip-list { margin: 0; padding-left: var(--space-5); }
+.trip-rows { margin: 0; padding: 0; list-style: none; border: 1px solid var(--separator); border-radius: var(--radius-md); }
+.trip-rows li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+.trip-rows li > div { min-width: 0; }
+.trip-rows li + li { border-top: 1px solid var(--separator); }
+.trip-rows small, .trip-updates small, .trip-src { display: block; font-size: var(--type-subhead-size); line-height: var(--type-subhead-line); color: var(--label-secondary); }
+.trip-src, .trip-contact { margin: var(--space-3) 0 0; }
+.trip-contact { padding: var(--space-3) 0 0; border-top: 1px solid var(--separator); }
+.trip-muted { margin: var(--space-2) 0 0; font-size: var(--type-subhead-size); line-height: var(--type-subhead-line); color: var(--label-secondary); }
+.trip-faq dt { margin-top: var(--space-3); font-weight: 600; }
+.trip-faq dd { margin: var(--space-1) 0 0; }
+.trip-updates { border-top: 6px solid var(--mustard); }
+.trip-updates ul { margin-top: var(--space-3); }
+.trip .gap-above { margin-top: var(--space-3); }
+.trip .no-gap-above { margin-top: 0; }
+.trip .ppk-btn { white-space: normal; text-align: center; }
+/* The map button static/trip.js makes, drawn as the build's own. */
+.trip .btn:not(.ppk-btn) {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--target-min); padding: 0 var(--space-4);
+  border-radius: var(--radius-md); background: var(--navy-tint); color: var(--heading); font-family: var(--font-display);
+  font-weight: 700; font-size: var(--type-headline-size); text-transform: uppercase; text-decoration: none;
+}
+.trip-rows .btn { flex: none; }
+/* Links inside small text that the script adds still need the tall target. */
+.trip-updates a, .trip-changed a { display: inline-flex; align-items: center; min-height: var(--target-min); margin-block: calc(-1 * var(--space-3)); }
+
+/* The route and its heights: the drawings' colours are classes, so Dark Mode changes them. */
+.trip-fig { margin: var(--space-3) 0 0; }
+.trip-fig figcaption { margin: var(--space-2) 0 0; font-size: var(--type-subhead-size); line-height: var(--type-subhead-line); color: var(--label-secondary); }
+.trip-fig figcaption b { margin-right: var(--space-1); color: var(--label); }
+.trip-map { display: block; width: 100%; height: auto; }
+.trip-key { display: flex; align-items: center; gap: var(--space-2); }
+.trip-dot, .trip-ring { flex: none; width: var(--space-4); height: var(--space-4); border-radius: 50%; }
+.trip-dot { background: var(--orange); }
+.trip-ring { margin-left: var(--space-2); border: 3px solid var(--heading); }
+.trip-elev { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); margin-top: var(--space-2); }
+.trip-elev svg { display: block; width: 100%; height: calc(2.5 * var(--space-12)); }
+.trip-elev-y, .trip-elev-x { display: flex; justify-content: space-between; font-size: var(--type-footnote-size); line-height: var(--type-footnote-line); color: var(--label-secondary); }
+.trip-elev-y { flex-direction: column; text-align: right; }
+.trip-elev-x { grid-column: 2; }
+.fill-none { fill: none; }
+.fill-navy { fill: var(--heading); }
+.fill-orange { fill: var(--orange); }
+.fill-white { fill: var(--surface-raised); }
+.fill-paper { fill: var(--fill); }
+.stroke-navy { stroke: var(--heading); }
+.stroke-white { stroke: var(--surface-raised); }
+.stroke-separator { stroke: var(--separator); }
+.stroke-border { stroke: var(--field-border); }
