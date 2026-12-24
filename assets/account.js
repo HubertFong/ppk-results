@@ -47,6 +47,7 @@
   var GUARDIAN = "Parent or guardian";
 
   var rootEl = document.getElementById("account-root");
+  var linkFailedEl = document.getElementById("account-link-failed");
   var formEl = document.getElementById("account-form");
   var emailEl = document.getElementById("account-email");
   var sendButton = document.getElementById("account-send");
@@ -131,6 +132,11 @@
   var accountUrl = new URL(window.location.href);
   var returnTo = safeReturnTo(accountUrl.searchParams.get("returnTo"));
   accountUrl.searchParams.delete("returnTo");
+  // A failed link comes back with an error in the hash. The page says so in its
+  // own words, never the address's. A new link must not carry the error, or the
+  // next sign-in lands on it.
+  linkFailedEl.hidden = !new URLSearchParams(accountUrl.hash.slice(1)).has("error");
+  accountUrl.hash = "";
   if (returnTo) {
     try {
       localStorage.setItem(RETURN_TO_KEY, JSON.stringify({ to: returnTo, at: Date.now() }));
@@ -177,6 +183,7 @@
 
   function showSignedIn(user) {
     currentUser = user;
+    linkFailedEl.hidden = true;
     formEl.hidden = true;
     sentEl.hidden = true;
     codeFormEl.hidden = true;
@@ -674,6 +681,7 @@
       if (res.error) {
         showError(res.error.message);
       } else {
+        linkFailedEl.hidden = true;
         formEl.hidden = true;
         sentEl.hidden = false;
         sentEmailEl.textContent = email;
