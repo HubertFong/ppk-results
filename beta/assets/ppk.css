@@ -1123,6 +1123,21 @@ html.js .ppk-table th[aria-sort="descending"] button::after { content: "↓"; op
 #my-rides .my-rides__list li { margin: 0; padding: var(--space-3) 0; border-top: 1px solid var(--separator); }
 #my-rides summary { min-height: var(--target-min); line-height: var(--target-min); font-weight: 600; cursor: pointer; }
 
+/* ---- "New here?" and a ride's facts under its poster (#470) ---- */
+.ride-facts { display: grid; gap: var(--space-2); margin: var(--space-2) 0; }
+.ride-facts > div { display: grid; grid-template-columns: 6.5rem 1fr; gap: var(--space-3); }
+.ride-facts dt { color: var(--label-secondary); }
+.ride-facts dd { margin: 0; font-weight: 600; }
+.ride-facts .not-set { font-weight: 400; font-style: italic; color: var(--label-secondary); }
+[data-island="firstRide"] { display: block; margin-top: var(--space-4); }
+
+/* ---- Home, with the next ride first (#471) ---- */
+#home-next { display: grid; gap: var(--space-4); margin: var(--space-4) 0; }
+.home-new { display: grid; gap: var(--space-1); text-decoration: none; color: inherit; }
+.home-new .ppk-title-2 { text-decoration: underline; text-decoration-color: var(--link-underline); text-underline-offset: 0.2em; }
+.home-later { list-style: none; margin: var(--space-2) 0; padding: 0; }
+.home-later li { display: grid; padding: var(--space-3) 0; border-top: 1px solid var(--separator); }
+
 /* ---- the new ride card (#252) ---- */
 .ride-where { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .ride-where .target { flex: none; white-space: nowrap; }
@@ -1213,6 +1228,7 @@ html.js .ppk-table th[aria-sort="descending"] button::after { content: "↓"; op
 #rides-trip h2 { margin: 0 0 var(--space-4); }
 #rides-trip .ride-trip { display: grid; gap: var(--space-2); justify-items: start; text-decoration: none; color: inherit; }
 #rides-trip .ride-trip .ppk-title-2 { text-decoration: underline; text-decoration-color: var(--link-underline); text-underline-offset: 0.2em; }
+@media (min-width: 700px) { .ride-poster { margin-inline: calc(-1 * var(--space-5)); padding-inline: var(--space-5); } }
 
 /* The route pages (#189). The rest of their look is the trip pages'. */
 .route-totals { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: var(--space-4) 0; padding: 0; list-style: none; }
