@@ -1138,6 +1138,31 @@ html.js .ppk-table th[aria-sort="descending"] button::after { content: "↓"; op
 .home-later { list-style: none; margin: var(--space-2) 0; padding: 0; }
 .home-later li { display: grid; padding: var(--space-3) 0; border-top: 1px solid var(--separator); }
 
+/* ---- The practice ride (#487) ---- */
+[data-island="practiceRide"] { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+/* Above the menu, so these are the first words on the page. */
+.practice-line { margin: 0; padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3); background: var(--mustard); color: var(--navy); text-align: center; }
+/* The organiser's share card picker (#393). */
+.card-picker { display: grid; gap: var(--space-3); max-width: var(--reading-max); margin: 0; padding: 0; border: 0; }
+.card-choice { display: block; padding: var(--space-3); border: 2px solid var(--field-border); border-radius: var(--radius-lg); background: var(--surface-raised); cursor: pointer; }
+.card-choice:has(:checked) { border-color: var(--heading); }
+.card-choice span { display: flex; align-items: center; gap: var(--space-3); min-height: var(--space-12); font-weight: 600; }
+.card-choice input { width: var(--space-6); height: var(--space-6); margin: 0; accent-color: var(--heading); }
+.card-choice img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); }
+/* "See it as": which reader the practice page is shown for. */
+.practice-views { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); margin: 0; padding: 0; border: 0; }
+.practice-views label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--space-12); cursor: pointer; }
+.practice-views input { width: var(--space-6); height: var(--space-6); margin: 0; accent-color: var(--heading); }
+/* Leader and sweep (#138), home safe (#141), badges (#394) and past rides (#255). */
+.ride-crew { margin-top: var(--space-4); overflow-wrap: anywhere; }
+.ride-crew p { margin: 0 0 var(--space-2); }
+.ride-people { margin: var(--space-3) 0; padding: 0; list-style: none; }
+.ride-people li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--space-12); padding: var(--space-2) 0; border-top: 1px solid var(--separator); }
+.ride-people li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.ride-people li > :last-child { flex: none; }
+.riders-count { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.riders-count input { width: calc(2 * var(--space-12)); }
+
 /* ---- the new ride card (#252) ---- */
 .ride-where { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .ride-where .target { flex: none; white-space: nowrap; }
